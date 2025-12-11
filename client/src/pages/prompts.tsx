@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -34,9 +35,9 @@ import {
   MoreVertical,
   Trash2,
   Edit,
-  Eye,
   Globe,
   Lock,
+  Loader2,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -44,6 +45,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Prompt } from "@shared/schema";
 
 const promptSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -62,45 +76,16 @@ const categories = [
   { value: "pattern", label: "Patterns" },
 ];
 
-const mockPrompts = [
-  {
-    id: "1",
-    title: "Modern Dashboard Card",
-    content: "Create a modern dashboard card with gradient background, rounded corners, subtle shadow, and clean typography. Include a metric number, label, and trend indicator.",
-    category: "ui",
-    isPublic: true,
-    usageCount: 45,
-  },
-  {
-    id: "2",
-    title: "Mobile Navigation Bar",
-    content: "Design a mobile navigation bar with 5 icons, active state indicator, and smooth transitions. Use a glassmorphism effect for the background.",
-    category: "ui",
-    isPublic: false,
-    usageCount: 23,
-  },
-  {
-    id: "3",
-    title: "Hero Section Illustration",
-    content: "Generate a tech-themed hero illustration with abstract shapes, gradient colors (blue to purple), floating elements, and a modern isometric style.",
-    category: "illustration",
-    isPublic: true,
-    usageCount: 67,
-  },
-  {
-    id: "4",
-    title: "Login Form Design",
-    content: "Create a minimal login form with email and password fields, social login buttons, forgot password link, and a split-screen layout with illustration.",
-    category: "layout",
-    isPublic: true,
-    usageCount: 89,
-  },
-];
-
 export default function Prompts() {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const { data: prompts = [], isLoading } = useQuery<Prompt[]>({
+    queryKey: ["/api/prompts"],
+  });
 
   const form = useForm<PromptForm>({
     resolver: zodResolver(promptSchema),
@@ -112,13 +97,46 @@ export default function Prompts() {
     },
   });
 
+  const createMutation = useMutation({
+    mutationFn: async (data: PromptForm) => {
+      const res = await apiRequest("POST", "/api/prompts", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/prompts"] });
+      setDialogOpen(false);
+      form.reset();
+      toast({ title: "Prompt created", description: "Your prompt has been saved" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/prompts/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/prompts"] });
+      setDeleteId(null);
+      toast({ title: "Prompt deleted" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
+  });
+
   const onSubmit = (data: PromptForm) => {
-    console.log("Create prompt:", data);
-    setDialogOpen(false);
-    form.reset();
+    createMutation.mutate(data);
   };
 
-  const filteredPrompts = mockPrompts.filter((p) => {
+  const handleCopyPrompt = (content: string) => {
+    navigator.clipboard.writeText(content);
+    toast({ title: "Copied to clipboard" });
+  };
+
+  const filteredPrompts = prompts.filter((p) => {
     const matchesSearch =
       p.title.toLowerCase().includes(search.toLowerCase()) ||
       p.content.toLowerCase().includes(search.toLowerCase());
@@ -225,7 +243,10 @@ export default function Prompts() {
                   <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" data-testid="button-submit-prompt">Save Prompt</Button>
+                  <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit-prompt">
+                    {createMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    Save Prompt
+                  </Button>
                 </div>
               </form>
             </Form>
@@ -259,61 +280,75 @@ export default function Prompts() {
         </Select>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {filteredPrompts.map((prompt) => (
-          <Card key={prompt.id} className="group" data-testid={`card-prompt-${prompt.id}`}>
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-primary" />
-                  <h3 className="font-semibold">{prompt.title}</h3>
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {[1, 2, 3, 4].map((i) => (
+            <Card key={i}>
+              <CardContent className="p-5 space-y-3">
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-16 w-full" />
+                <div className="flex gap-2">
+                  <Skeleton className="h-5 w-20" />
+                  <Skeleton className="h-5 w-16" />
                 </div>
-                <div className="flex items-center gap-2">
-                  {prompt.isPublic ? (
-                    <Globe className="h-4 w-4 text-muted-foreground" />
-                  ) : (
-                    <Lock className="h-4 w-4 text-muted-foreground" />
-                  )}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem className="gap-2">
-                        <Copy className="h-4 w-4" /> Copy
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="gap-2">
-                        <Edit className="h-4 w-4" /> Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="gap-2 text-destructive">
-                        <Trash2 className="h-4 w-4" /> Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {filteredPrompts.map((prompt) => (
+            <Card key={prompt.id} className="group" data-testid={`card-prompt-${prompt.id}`}>
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="h-4 w-4 text-primary" />
+                    <h3 className="font-semibold">{prompt.title}</h3>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {prompt.isPublic ? (
+                      <Globe className="h-4 w-4 text-muted-foreground" />
+                    ) : (
+                      <Lock className="h-4 w-4 text-muted-foreground" />
+                    )}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem className="gap-2" onClick={() => handleCopyPrompt(prompt.content)}>
+                          <Copy className="h-4 w-4" /> Copy
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="gap-2 text-destructive" onClick={() => setDeleteId(prompt.id)}>
+                          <Trash2 className="h-4 w-4" /> Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 </div>
-              </div>
-              <p className="text-sm text-muted-foreground line-clamp-3 mb-4">
-                {prompt.content}
-              </p>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline">{categories.find((c) => c.value === prompt.category)?.label}</Badge>
-                  <span className="text-xs text-muted-foreground flex items-center gap-1">
-                    <Star className="h-3 w-3" /> {prompt.usageCount} uses
-                  </span>
+                <p className="text-sm text-muted-foreground line-clamp-3 mb-4">
+                  {prompt.content}
+                </p>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">{categories.find((c) => c.value === prompt.category)?.label || prompt.category}</Badge>
+                    <span className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Star className="h-3 w-3" /> {prompt.usageCount || 0} uses
+                    </span>
+                  </div>
+                  <Button variant="outline" size="sm" className="gap-1" onClick={() => handleCopyPrompt(prompt.content)}>
+                    <Copy className="h-3 w-3" /> Use
+                  </Button>
                 </div>
-                <Button variant="outline" size="sm" className="gap-1">
-                  <Copy className="h-3 w-3" /> Use
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
 
-      {filteredPrompts.length === 0 && (
+      {!isLoading && filteredPrompts.length === 0 && (
         <div className="text-center py-12">
           <BookOpen className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
           <h3 className="font-semibold mb-2">No prompts found</h3>
@@ -328,6 +363,26 @@ export default function Prompts() {
           )}
         </div>
       )}
+
+      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Prompt</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this prompt? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deleteId && deleteMutation.mutate(deleteId)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -14,7 +14,7 @@ import {
   ArrowRight,
   CheckCircle2,
 } from "lucide-react";
-import { SiReact, SiBubble, SiFlutter } from "react-icons/si";
+import { SiReact, SiFlutter } from "react-icons/si";
 
 const features = [
   {
@@ -51,9 +51,9 @@ const features = [
 
 const integrations = [
   { name: "React", icon: SiReact },
-  { name: "Bubble", icon: SiBubble },
   { name: "Flutter", icon: SiFlutter },
   { name: "Figma", icon: Figma },
+  { name: "Globe", icon: Globe },
 ];
 
 export default function Landing() {

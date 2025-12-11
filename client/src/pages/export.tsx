@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -19,33 +21,52 @@ import {
   Loader2,
   FolderKanban,
   Package,
+  Circle,
+  Smartphone,
+  Globe,
+  Wrench,
 } from "lucide-react";
-import { SiBubble, SiFlutter } from "react-icons/si";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Project, NocodeExport } from "@shared/schema";
 
 const platforms = [
-  { id: "bubble", name: "Bubble", icon: SiBubble, description: "Visual programming platform" },
-  { id: "flutterflow", name: "FlutterFlow", icon: SiFlutter, description: "Flutter app builder" },
-  { id: "weweb", name: "WeWeb", icon: Package, description: "No-code frontend builder" },
-  { id: "appsmith", name: "AppSmith", icon: FileJson, description: "Internal tool builder" },
-];
-
-const mockProjects = [
-  { id: "1", name: "E-commerce Dashboard" },
-  { id: "2", name: "Mobile App UI Kit" },
-  { id: "3", name: "Landing Page Template" },
-];
-
-const exportHistory = [
-  { id: "1", project: "E-commerce Dashboard", platform: "Bubble", date: "2024-01-15", status: "completed" },
-  { id: "2", project: "Mobile App UI Kit", platform: "FlutterFlow", date: "2024-01-14", status: "completed" },
-  { id: "3", project: "Landing Page", platform: "WeWeb", date: "2024-01-12", status: "completed" },
+  { id: "bubble", name: "Bubble", icon: Circle, description: "Visual programming platform" },
+  { id: "flutterflow", name: "FlutterFlow", icon: Smartphone, description: "Flutter app builder" },
+  { id: "weweb", name: "WeWeb", icon: Globe, description: "No-code frontend builder" },
+  { id: "appsmith", name: "AppSmith", icon: Wrench, description: "Internal tool builder" },
 ];
 
 export default function Export() {
   const [selectedProject, setSelectedProject] = useState("");
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
-  const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
+  const { toast } = useToast();
+
+  const { data: projects = [], isLoading: loadingProjects } = useQuery<Project[]>({
+    queryKey: ["/api/projects"],
+  });
+
+  const { data: exportHistory = [], isLoading: loadingHistory } = useQuery<NocodeExport[]>({
+    queryKey: ["/api/projects", selectedProject, "exports"],
+    enabled: !!selectedProject,
+  });
+
+  const exportMutation = useMutation({
+    mutationFn: async (platform: string) => {
+      const res = await apiRequest("POST", "/api/nocode/export", {
+        projectId: selectedProject,
+        platform,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", selectedProject, "exports"] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Export failed", description: error.message, variant: "destructive" });
+    },
+  });
 
   const togglePlatform = (platformId: string) => {
     setSelectedPlatforms((prev) =>
@@ -55,20 +76,24 @@ export default function Export() {
     );
   };
 
-  const handleExport = () => {
-    setIsExporting(true);
+  const handleExport = async () => {
+    if (!selectedProject || !selectedPlatforms || selectedPlatforms.length === 0) return;
+    
     setExportProgress(0);
-    const interval = setInterval(() => {
-      setExportProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setIsExporting(false);
-          return 100;
-        }
-        return prev + 10;
-      });
-    }, 300);
+    const step = 100 / selectedPlatforms.length;
+    
+    for (let i = 0; i < selectedPlatforms.length; i++) {
+      const platform = selectedPlatforms[i];
+      if (!platform) continue;
+      await exportMutation.mutateAsync(platform);
+      setExportProgress((i + 1) * step);
+    }
+    
+    toast({ title: "Export complete", description: `Exported to ${selectedPlatforms.length} platform(s)` });
+    setExportProgress(0);
   };
+
+  const isExporting = exportMutation.isPending;
 
   return (
     <div className="p-6 space-y-6">
@@ -87,18 +112,22 @@ export default function Export() {
             <CardContent className="space-y-6">
               <div className="space-y-2">
                 <Label>Select Project</Label>
-                <Select value={selectedProject} onValueChange={setSelectedProject}>
-                  <SelectTrigger data-testid="select-project">
-                    <SelectValue placeholder="Choose a project to export" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {mockProjects.map((project) => (
-                      <SelectItem key={project.id} value={project.id}>
-                        {project.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {loadingProjects ? (
+                  <Skeleton className="h-10 w-full" />
+                ) : (
+                  <Select value={selectedProject} onValueChange={setSelectedProject}>
+                    <SelectTrigger data-testid="select-project">
+                      <SelectValue placeholder="Choose a project to export" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projects.map((project) => (
+                        <SelectItem key={project.id} value={project.id}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
 
               <div className="space-y-3">
@@ -131,11 +160,11 @@ export default function Export() {
                 </div>
               </div>
 
-              {isExporting && (
+              {isExporting && exportProgress > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-sm">
                     <span>Exporting...</span>
-                    <span>{exportProgress}%</span>
+                    <span>{Math.round(exportProgress)}%</span>
                   </div>
                   <Progress value={exportProgress} />
                 </div>
@@ -194,29 +223,42 @@ export default function Export() {
             <CardDescription>Your recent exports</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {exportHistory.map((item) => (
-              <div
-                key={item.id}
-                className="p-3 rounded-lg border space-y-2"
-                data-testid={`export-history-${item.id}`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-medium text-sm truncate">{item.project}</h3>
-                  <Badge variant="secondary" className="shrink-0">
-                    <CheckCircle2 className="h-3 w-3 mr-1 text-green-500" />
-                    {item.status}
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>{item.platform}</span>
-                  <span>{item.date}</span>
-                </div>
-                <Button variant="outline" size="sm" className="w-full gap-1">
-                  <Download className="h-3 w-3" />
-                  Download Again
-                </Button>
+            {!selectedProject ? (
+              <p className="text-sm text-muted-foreground text-center py-4">Select a project to view export history</p>
+            ) : loadingHistory ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-24 w-full" />
+                ))}
               </div>
-            ))}
+            ) : exportHistory.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-4">No exports yet</p>
+            ) : (
+              exportHistory.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-3 rounded-lg border space-y-2"
+                  data-testid={`export-history-${item.id}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-medium text-sm truncate">{item.fileName}</h3>
+                    <Badge variant="secondary" className="shrink-0">
+                      <CheckCircle2 className="h-3 w-3 mr-1 text-green-500" />
+                      {item.status}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>{item.platform}</span>
+                  </div>
+                  {item.downloadUrl && (
+                    <Button variant="outline" size="sm" className="w-full gap-1">
+                      <Download className="h-3 w-3" />
+                      Download
+                    </Button>
+                  )}
+                </div>
+              ))
+            )}
           </CardContent>
         </Card>
       </div>

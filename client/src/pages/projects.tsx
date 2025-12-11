@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +28,8 @@ import {
   Eye,
   Calendar,
   Layers,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -33,6 +37,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Project } from "@shared/schema";
 
 const projectSchema = z.object({
   name: z.string().min(1, "Project name is required"),
@@ -42,16 +59,47 @@ const projectSchema = z.object({
 
 type ProjectForm = z.infer<typeof projectSchema>;
 
-const mockProjects = [
-  { id: "1", name: "E-commerce Dashboard", description: "Complete dashboard for online store", status: "active", assets: 24, frames: 12, createdAt: "2024-01-15" },
-  { id: "2", name: "Mobile App UI Kit", description: "Cross-platform mobile application", status: "draft", assets: 12, frames: 8, createdAt: "2024-01-10" },
-  { id: "3", name: "Landing Page Template", description: "Modern SaaS landing page", status: "active", assets: 8, frames: 4, createdAt: "2024-01-08" },
-  { id: "4", name: "Admin Portal", description: "Internal admin interface", status: "draft", assets: 16, frames: 6, createdAt: "2024-01-05" },
-];
-
 export default function Projects() {
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
+  const { toast } = useToast();
+
+  const { data: projects = [], isLoading, error } = useQuery<Project[]>({
+    queryKey: ["/api/projects"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: ProjectForm) => {
+      const res = await apiRequest("POST", "/api/projects", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      setDialogOpen(false);
+      form.reset();
+      toast({ title: "Project created successfully" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to create project", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/projects/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      setDeleteDialogOpen(false);
+      setProjectToDelete(null);
+      toast({ title: "Project deleted successfully" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to delete project", description: error.message, variant: "destructive" });
+    },
+  });
 
   const form = useForm<ProjectForm>({
     resolver: zodResolver(projectSchema),
@@ -63,14 +111,40 @@ export default function Projects() {
   });
 
   const onSubmit = (data: ProjectForm) => {
-    console.log("Create project:", data);
-    setDialogOpen(false);
-    form.reset();
+    createMutation.mutate(data);
   };
 
-  const filteredProjects = mockProjects.filter((p) =>
+  const handleDelete = (project: Project) => {
+    setProjectToDelete(project);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (projectToDelete) {
+      deleteMutation.mutate(projectToDelete.id);
+    }
+  };
+
+  const filteredProjects = projects.filter((p) =>
     p.name.toLowerCase().includes(search.toLowerCase())
   );
+
+  const formatDate = (dateStr: string | null | undefined) => {
+    if (!dateStr) return "Unknown";
+    return new Date(dateStr).toLocaleDateString();
+  };
+
+  if (error) {
+    return (
+      <div className="p-6">
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <AlertCircle className="h-12 w-12 text-destructive mb-4" />
+          <h3 className="font-semibold mb-2">Failed to load projects</h3>
+          <p className="text-muted-foreground">{(error as Error).message}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 space-y-6">
@@ -142,7 +216,10 @@ export default function Projects() {
                   <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" data-testid="button-submit-project">Create Project</Button>
+                  <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit-project">
+                    {createMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    Create Project
+                  </Button>
                 </div>
               </form>
             </Form>
@@ -163,65 +240,85 @@ export default function Projects() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredProjects.map((project) => (
-          <Card key={project.id} className="hover-elevate group" data-testid={`card-project-${project.id}`}>
-            <CardContent className="p-0">
-              <div className="aspect-video bg-muted rounded-t-lg flex items-center justify-center relative">
-                <FolderKanban className="h-12 w-12 text-muted-foreground/50" />
-                <div className="absolute top-3 right-3">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 bg-background/80 backdrop-blur opacity-0 group-hover:opacity-100 transition-opacity"
-                        data-testid={`button-project-menu-${project.id}`}
-                      >
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem className="gap-2">
-                        <Eye className="h-4 w-4" /> View
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="gap-2">
-                        <Edit className="h-4 w-4" /> Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="gap-2 text-destructive">
-                        <Trash2 className="h-4 w-4" /> Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3].map((i) => (
+            <Card key={i}>
+              <CardContent className="p-0">
+                <Skeleton className="aspect-video rounded-t-lg" />
+                <div className="p-4 space-y-3">
+                  <Skeleton className="h-5 w-3/4" />
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-4 w-1/3" />
                 </div>
-              </div>
-              <div className="p-4 space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-semibold">{project.name}</h3>
-                    <p className="text-sm text-muted-foreground line-clamp-1">{project.description}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredProjects.map((project) => (
+            <Card key={project.id} className="hover-elevate group" data-testid={`card-project-${project.id}`}>
+              <CardContent className="p-0">
+                <div className="aspect-video bg-muted rounded-t-lg flex items-center justify-center relative">
+                  <FolderKanban className="h-12 w-12 text-muted-foreground/50" />
+                  <div className="absolute top-3 right-3">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 bg-background/80 backdrop-blur opacity-0 group-hover:opacity-100 transition-opacity"
+                          data-testid={`button-project-menu-${project.id}`}
+                        >
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem className="gap-2">
+                          <Eye className="h-4 w-4" /> View
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="gap-2">
+                          <Edit className="h-4 w-4" /> Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem 
+                          className="gap-2 text-destructive"
+                          onClick={() => handleDelete(project)}
+                        >
+                          <Trash2 className="h-4 w-4" /> Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
-                  <Badge variant={project.status === "active" ? "default" : "secondary"} className="shrink-0">
-                    {project.status}
-                  </Badge>
                 </div>
-                <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Layers className="h-3.5 w-3.5" />
-                    {project.assets} assets
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5" />
-                    {project.createdAt}
-                  </span>
+                <div className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-semibold">{project.name}</h3>
+                      <p className="text-sm text-muted-foreground line-clamp-1">{project.description || "No description"}</p>
+                    </div>
+                    <Badge variant={project.status === "active" ? "default" : "secondary"} className="shrink-0">
+                      {project.status || "draft"}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <Layers className="h-3.5 w-3.5" />
+                      Project
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5" />
+                      {formatDate(project.createdAt)}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
 
-      {filteredProjects.length === 0 && (
+      {!isLoading && filteredProjects.length === 0 && (
         <div className="text-center py-12">
           <FolderKanban className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
           <h3 className="font-semibold mb-2">No projects found</h3>
@@ -236,6 +333,28 @@ export default function Projects() {
           )}
         </div>
       )}
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Project</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete "{projectToDelete?.name}"? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-destructive text-destructive-foreground"
+              disabled={deleteMutation.isPending}
+            >
+              {deleteMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

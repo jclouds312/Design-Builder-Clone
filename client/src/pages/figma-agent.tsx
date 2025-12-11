@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,23 +7,29 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Figma,
   Play,
   Settings,
-  FileCode,
   Layers,
-  RefreshCw,
   CheckCircle2,
   AlertCircle,
   Clock,
   Loader2,
-  ExternalLink,
-  Copy,
   BookOpen,
 } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Project, FigmaFrame } from "@shared/schema";
 
 const frameTemplates = [
   { id: "onboarding", name: "Onboarding", pages: 5, icon: "01" },
@@ -37,28 +44,52 @@ const frameTemplates = [
   { id: "tokens", name: "Design Tokens", pages: 1, icon: "10" },
 ];
 
-const recentRenders = [
-  { id: "1", name: "Dashboard Home", status: "success", time: "2 min ago" },
-  { id: "2", name: "Login Form", status: "success", time: "15 min ago" },
-  { id: "3", name: "Settings Page", status: "pending", time: "1 hour ago" },
-];
-
 export default function FigmaAgent() {
   const [figmaToken, setFigmaToken] = useState("");
   const [figmaFileId, setFigmaFileId] = useState("");
-  const [renderPrompt, setRenderPrompt] = useState("");
+  const [selectedProjectId, setSelectedProjectId] = useState("");
   const [isConnected, setIsConnected] = useState(false);
-  const [isRendering, setIsRendering] = useState(false);
+  const { toast } = useToast();
+
+  const { data: projects = [], isLoading: loadingProjects, isError: errorProjects } = useQuery<Project[]>({
+    queryKey: ["/api/projects"],
+  });
+
+  const { data: figmaFrames = [], isLoading: loadingFrames } = useQuery<FigmaFrame[]>({
+    queryKey: ["/api/projects", selectedProjectId, "figma-frames"],
+    enabled: !!selectedProjectId,
+  });
+
+  const renderMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/figma/render", {
+        projectId: selectedProjectId,
+        figmaFileId,
+      });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", selectedProjectId, "figma-frames"] });
+      toast({ title: "Frames rendered", description: `${data.frames?.length || 0} frames processed` });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
+  });
 
   const handleConnect = () => {
     if (figmaToken && figmaFileId) {
       setIsConnected(true);
+      toast({ title: "Connected", description: "Figma credentials saved" });
     }
   };
 
   const handleRender = () => {
-    setIsRendering(true);
-    setTimeout(() => setIsRendering(false), 2000);
+    if (!selectedProjectId) {
+      toast({ title: "Select a project", description: "Please select a project first", variant: "destructive" });
+      return;
+    }
+    renderMutation.mutate();
   };
 
   return (
@@ -102,29 +133,40 @@ export default function FigmaAgent() {
                     <p className="text-muted-foreground mb-4">
                       Configure your Figma credentials first
                     </p>
-                    <Button variant="outline" onClick={() => {}}>
-                      Go to Configuration
-                    </Button>
                   </div>
                 ) : (
                   <>
                     <div className="space-y-2">
-                      <Label>Prompt</Label>
-                      <Textarea
-                        placeholder="Describe the frame you want to create or update..."
-                        className="min-h-[100px]"
-                        value={renderPrompt}
-                        onChange={(e) => setRenderPrompt(e.target.value)}
-                        data-testid="input-render-prompt"
-                      />
+                      <Label>Select Project</Label>
+                      {loadingProjects ? (
+                        <Skeleton className="h-10 w-full" />
+                      ) : errorProjects ? (
+                        <div className="flex items-center gap-2 p-3 rounded-lg border border-destructive text-destructive text-sm">
+                          <AlertCircle className="h-4 w-4" />
+                          Failed to load projects
+                        </div>
+                      ) : (
+                        <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
+                          <SelectTrigger data-testid="select-project">
+                            <SelectValue placeholder="Choose a project" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {projects.map((project) => (
+                              <SelectItem key={project.id} value={project.id}>
+                                {project.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
                     </div>
                     <Button
                       onClick={handleRender}
-                      disabled={!renderPrompt.trim() || isRendering}
+                      disabled={!selectedProjectId || renderMutation.isPending}
                       className="w-full gap-2"
                       data-testid="button-render"
                     >
-                      {isRendering ? (
+                      {renderMutation.isPending ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
                           Rendering...
@@ -146,25 +188,29 @@ export default function FigmaAgent() {
                 <CardTitle>Recent Renders</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {recentRenders.map((render) => (
-                  <div
-                    key={render.id}
-                    className="flex items-center gap-3 p-3 rounded-lg border"
-                    data-testid={`render-${render.id}`}
-                  >
-                    {render.status === "success" ? (
-                      <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
-                    ) : render.status === "pending" ? (
-                      <Clock className="h-4 w-4 text-yellow-500 shrink-0" />
-                    ) : (
-                      <AlertCircle className="h-4 w-4 text-red-500 shrink-0" />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{render.name}</p>
-                      <p className="text-xs text-muted-foreground">{render.time}</p>
-                    </div>
+                {loadingFrames ? (
+                  <div className="space-y-3">
+                    {[1, 2, 3].map((i) => (
+                      <Skeleton key={i} className="h-14 w-full" />
+                    ))}
                   </div>
-                ))}
+                ) : figmaFrames.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">No renders yet</p>
+                ) : (
+                  figmaFrames.slice(0, 5).map((frame) => (
+                    <div
+                      key={frame.id}
+                      className="flex items-center gap-3 p-3 rounded-lg border"
+                      data-testid={`render-${frame.id}`}
+                    >
+                      <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium truncate">{frame.name}</p>
+                        <p className="text-xs text-muted-foreground">{frame.pageName}</p>
+                      </div>
+                    </div>
+                  ))
+                )}
               </CardContent>
             </Card>
           </div>
@@ -188,7 +234,7 @@ export default function FigmaAgent() {
                   data-testid="input-figma-token"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Get your token from Figma Settings → Account → Personal access tokens
+                  Get your token from Figma Settings &rarr; Account &rarr; Personal access tokens
                 </p>
               </div>
               <div className="space-y-2">
@@ -255,7 +301,7 @@ export default function FigmaAgent() {
             <CardContent className="prose prose-sm dark:prose-invert max-w-none">
               <h3>1. Get Your Figma Token</h3>
               <ol>
-                <li>Go to Figma Settings → Account</li>
+                <li>Go to Figma Settings &rarr; Account</li>
                 <li>Scroll to "Personal access tokens"</li>
                 <li>Click "Create new token"</li>
                 <li>Copy and save securely</li>
@@ -280,9 +326,9 @@ export default function FigmaAgent() {
               <p>Endpoint: <code>POST /api/figma/render</code></p>
               <pre className="bg-muted p-4 rounded-lg overflow-x-auto">
 {`{
-  "prompt": "Create a login form with email and password",
-  "frameId": "optional-existing-frame-id",
-  "style": "modern"
+  "projectId": "your-project-id",
+  "figmaFileId": "your-file-id",
+  "frameIds": ["optional-frame-ids"]
 }`}
               </pre>
             </CardContent>

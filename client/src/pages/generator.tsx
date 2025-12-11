@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -12,8 +13,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Wand2,
   Sparkles,
@@ -23,7 +22,11 @@ import {
   RotateCcw,
   Image,
   Loader2,
+  AlertCircle,
 } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Project, Asset } from "@shared/schema";
 
 const styleOptions = [
   { value: "modern", label: "Modern" },
@@ -48,22 +51,69 @@ const promptSuggestions = [
   "Admin sidebar navigation design",
 ];
 
-const mockGeneratedAssets = [
-  { id: "1", prompt: "Modern dashboard UI", url: "", createdAt: "2 min ago" },
-  { id: "2", prompt: "Mobile app card design", url: "", createdAt: "15 min ago" },
-  { id: "3", prompt: "Hero section with gradient", url: "", createdAt: "1 hour ago" },
-];
-
 export default function Generator() {
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState("modern");
   const [size, setSize] = useState("1024x1024");
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>("");
+  const [generatedAsset, setGeneratedAsset] = useState<Asset | null>(null);
+  const { toast } = useToast();
+
+  const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
+    queryKey: ["/api/projects"],
+  });
+
+  const generateMutation = useMutation({
+    mutationFn: async (data: { projectId: string; name: string; prompt: string; style: string; size: string }) => {
+      const res = await apiRequest("POST", "/api/assets/generate", data);
+      return res.json();
+    },
+    onSuccess: (asset: Asset) => {
+      setGeneratedAsset(asset);
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", selectedProjectId, "assets"] });
+      toast({ title: "Asset generated successfully" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to generate asset", description: error.message, variant: "destructive" });
+    },
+  });
 
   const handleGenerate = () => {
-    if (!prompt.trim()) return;
-    setIsGenerating(true);
-    setTimeout(() => setIsGenerating(false), 3000);
+    if (!prompt.trim() || !selectedProjectId) {
+      toast({ 
+        title: "Missing information", 
+        description: selectedProjectId ? "Please enter a prompt" : "Please select a project first",
+        variant: "destructive" 
+      });
+      return;
+    }
+    
+    generateMutation.mutate({
+      projectId: selectedProjectId,
+      name: prompt.slice(0, 50),
+      prompt,
+      style,
+      size,
+    });
+  };
+
+  const handleDownload = () => {
+    if (generatedAsset?.url) {
+      window.open(generatedAsset.url, "_blank");
+    }
+  };
+
+  const handleCopy = async () => {
+    if (generatedAsset?.url) {
+      await navigator.clipboard.writeText(generatedAsset.url);
+      toast({ title: "URL copied to clipboard" });
+    }
+  };
+
+  const handleRetry = () => {
+    if (prompt.trim() && selectedProjectId) {
+      handleGenerate();
+    }
   };
 
   return (
@@ -84,6 +134,31 @@ export default function Generator() {
               <CardDescription>Describe what you want to create</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>Project</Label>
+                {projectsLoading ? (
+                  <Skeleton className="h-10 w-full" />
+                ) : projects.length === 0 ? (
+                  <div className="flex items-center gap-2 p-3 rounded-lg border border-dashed text-sm text-muted-foreground">
+                    <AlertCircle className="h-4 w-4" />
+                    No projects found. Create a project first.
+                  </div>
+                ) : (
+                  <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
+                    <SelectTrigger data-testid="select-project">
+                      <SelectValue placeholder="Select a project" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projects.map((project) => (
+                        <SelectItem key={project.id} value={project.id}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="prompt">Prompt</Label>
                 <Textarea
@@ -146,11 +221,11 @@ export default function Generator() {
 
               <Button
                 onClick={handleGenerate}
-                disabled={!prompt.trim() || isGenerating}
+                disabled={!prompt.trim() || !selectedProjectId || generateMutation.isPending}
                 className="w-full gap-2"
                 data-testid="button-generate"
               >
-                {isGenerating ? (
+                {generateMutation.isPending ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
                     Generating...
@@ -171,13 +246,38 @@ export default function Generator() {
               <CardDescription>Your generated asset will appear here</CardDescription>
             </CardHeader>
             <CardContent>
-              {isGenerating ? (
+              {generateMutation.isPending ? (
                 <div className="space-y-4">
                   <Skeleton className="aspect-square w-full max-w-md mx-auto rounded-lg" />
                   <div className="flex justify-center gap-2">
                     <Skeleton className="h-9 w-24" />
                     <Skeleton className="h-9 w-24" />
                     <Skeleton className="h-9 w-24" />
+                  </div>
+                </div>
+              ) : generatedAsset ? (
+                <div className="space-y-4">
+                  <div className="aspect-square max-w-md mx-auto rounded-lg overflow-hidden border">
+                    <img 
+                      src={generatedAsset.url || ""} 
+                      alt={generatedAsset.name}
+                      className="w-full h-full object-cover"
+                      data-testid="generated-image"
+                    />
+                  </div>
+                  <div className="flex justify-center gap-2 flex-wrap">
+                    <Button variant="outline" size="sm" className="gap-1" onClick={handleDownload}>
+                      <Download className="h-4 w-4" /> Download
+                    </Button>
+                    <Button variant="outline" size="sm" className="gap-1" onClick={handleCopy}>
+                      <Copy className="h-4 w-4" /> Copy URL
+                    </Button>
+                    <Button variant="outline" size="sm" className="gap-1" disabled>
+                      <Heart className="h-4 w-4" /> Save
+                    </Button>
+                    <Button variant="outline" size="sm" className="gap-1" onClick={handleRetry}>
+                      <RotateCcw className="h-4 w-4" /> Retry
+                    </Button>
                   </div>
                 </div>
               ) : (
@@ -189,7 +289,7 @@ export default function Generator() {
                 </div>
               )}
 
-              {!isGenerating && (
+              {!generateMutation.isPending && !generatedAsset && (
                 <div className="flex justify-center gap-2 mt-4">
                   <Button variant="outline" size="sm" className="gap-1" disabled>
                     <Download className="h-4 w-4" /> Download
@@ -212,37 +312,42 @@ export default function Generator() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Recent Generations</CardTitle>
-              <CardDescription>Your recent AI-generated assets</CardDescription>
+              <CardTitle>Generation Tips</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {mockGeneratedAssets.map((asset) => (
-                <div
-                  key={asset.id}
-                  className="flex items-center gap-3 p-3 rounded-lg border hover-elevate cursor-pointer"
-                  data-testid={`recent-asset-${asset.id}`}
-                >
-                  <div className="h-12 w-12 rounded-md bg-muted flex items-center justify-center shrink-0">
-                    <Image className="h-6 w-6 text-muted-foreground" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">{asset.prompt}</p>
-                    <p className="text-xs text-muted-foreground">{asset.createdAt}</p>
-                  </div>
-                </div>
-              ))}
+            <CardContent className="space-y-3 text-sm text-muted-foreground">
+              <p>1. Select a project to save your generated assets</p>
+              <p>2. Be specific about colors, styles, and layouts</p>
+              <p>3. Include UI terminology like "gradient", "glassmorphism"</p>
+              <p>4. Mention the target platform (mobile, web, tablet)</p>
+              <p>5. Describe the mood or tone you want</p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Tips</CardTitle>
+              <CardTitle>Style Guide</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm text-muted-foreground">
-              <p>• Be specific about colors, styles, and layouts</p>
-              <p>• Include UI terminology like "gradient", "glassmorphism"</p>
-              <p>• Mention the target platform (mobile, web, tablet)</p>
-              <p>• Describe the mood or tone you want</p>
+            <CardContent className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Modern</span>
+                <span>Clean, contemporary design</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Minimal</span>
+                <span>Less is more approach</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Playful</span>
+                <span>Fun, colorful elements</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Corporate</span>
+                <span>Professional, business-like</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Elegant</span>
+                <span>Refined, sophisticated</span>
+              </div>
             </CardContent>
           </Card>
         </div>
