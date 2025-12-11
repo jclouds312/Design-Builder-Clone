@@ -1,0 +1,252 @@
+import { useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Wand2,
+  Sparkles,
+  Download,
+  Copy,
+  Heart,
+  RotateCcw,
+  Image,
+  Loader2,
+} from "lucide-react";
+
+const styleOptions = [
+  { value: "modern", label: "Modern" },
+  { value: "minimal", label: "Minimal" },
+  { value: "playful", label: "Playful" },
+  { value: "corporate", label: "Corporate" },
+  { value: "elegant", label: "Elegant" },
+];
+
+const sizeOptions = [
+  { value: "1024x1024", label: "Square (1024x1024)" },
+  { value: "1024x1792", label: "Portrait (1024x1792)" },
+  { value: "1792x1024", label: "Landscape (1792x1024)" },
+];
+
+const promptSuggestions = [
+  "Modern dashboard UI with data visualization charts",
+  "E-commerce product card with gradient background",
+  "Mobile app onboarding screen with illustrations",
+  "SaaS landing page hero section",
+  "Login form with glassmorphism effect",
+  "Admin sidebar navigation design",
+];
+
+const mockGeneratedAssets = [
+  { id: "1", prompt: "Modern dashboard UI", url: "", createdAt: "2 min ago" },
+  { id: "2", prompt: "Mobile app card design", url: "", createdAt: "15 min ago" },
+  { id: "3", prompt: "Hero section with gradient", url: "", createdAt: "1 hour ago" },
+];
+
+export default function Generator() {
+  const [prompt, setPrompt] = useState("");
+  const [style, setStyle] = useState("modern");
+  const [size, setSize] = useState("1024x1024");
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const handleGenerate = () => {
+    if (!prompt.trim()) return;
+    setIsGenerating(true);
+    setTimeout(() => setIsGenerating(false), 3000);
+  };
+
+  return (
+    <div className="p-6 space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">AI Asset Generator</h1>
+        <p className="text-muted-foreground">Generate stunning UI assets with DALL-E powered AI</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Wand2 className="h-5 w-5 text-primary" />
+                Generate New Asset
+              </CardTitle>
+              <CardDescription>Describe what you want to create</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="prompt">Prompt</Label>
+                <Textarea
+                  id="prompt"
+                  placeholder="Describe your UI asset in detail..."
+                  className="min-h-[120px]"
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  data-testid="input-prompt"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {promptSuggestions.slice(0, 4).map((suggestion) => (
+                  <Badge
+                    key={suggestion}
+                    variant="outline"
+                    className="cursor-pointer hover-elevate"
+                    onClick={() => setPrompt(suggestion)}
+                    data-testid={`suggestion-${suggestion.slice(0, 20)}`}
+                  >
+                    <Sparkles className="h-3 w-3 mr-1" />
+                    {suggestion.slice(0, 30)}...
+                  </Badge>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Style</Label>
+                  <Select value={style} onValueChange={setStyle}>
+                    <SelectTrigger data-testid="select-style">
+                      <SelectValue placeholder="Select style" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {styleOptions.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Size</Label>
+                  <Select value={size} onValueChange={setSize}>
+                    <SelectTrigger data-testid="select-size">
+                      <SelectValue placeholder="Select size" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {sizeOptions.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <Button
+                onClick={handleGenerate}
+                disabled={!prompt.trim() || isGenerating}
+                className="w-full gap-2"
+                data-testid="button-generate"
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Wand2 className="h-4 w-4" />
+                    Generate Asset
+                  </>
+                )}
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Preview</CardTitle>
+              <CardDescription>Your generated asset will appear here</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isGenerating ? (
+                <div className="space-y-4">
+                  <Skeleton className="aspect-square w-full max-w-md mx-auto rounded-lg" />
+                  <div className="flex justify-center gap-2">
+                    <Skeleton className="h-9 w-24" />
+                    <Skeleton className="h-9 w-24" />
+                    <Skeleton className="h-9 w-24" />
+                  </div>
+                </div>
+              ) : (
+                <div className="aspect-square max-w-md mx-auto rounded-lg border-2 border-dashed border-muted-foreground/25 flex items-center justify-center">
+                  <div className="text-center p-8">
+                    <Image className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+                    <p className="text-muted-foreground">Generated image will appear here</p>
+                  </div>
+                </div>
+              )}
+
+              {!isGenerating && (
+                <div className="flex justify-center gap-2 mt-4">
+                  <Button variant="outline" size="sm" className="gap-1" disabled>
+                    <Download className="h-4 w-4" /> Download
+                  </Button>
+                  <Button variant="outline" size="sm" className="gap-1" disabled>
+                    <Copy className="h-4 w-4" /> Copy
+                  </Button>
+                  <Button variant="outline" size="sm" className="gap-1" disabled>
+                    <Heart className="h-4 w-4" /> Save
+                  </Button>
+                  <Button variant="outline" size="sm" className="gap-1" disabled>
+                    <RotateCcw className="h-4 w-4" /> Retry
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Generations</CardTitle>
+              <CardDescription>Your recent AI-generated assets</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {mockGeneratedAssets.map((asset) => (
+                <div
+                  key={asset.id}
+                  className="flex items-center gap-3 p-3 rounded-lg border hover-elevate cursor-pointer"
+                  data-testid={`recent-asset-${asset.id}`}
+                >
+                  <div className="h-12 w-12 rounded-md bg-muted flex items-center justify-center shrink-0">
+                    <Image className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{asset.prompt}</p>
+                    <p className="text-xs text-muted-foreground">{asset.createdAt}</p>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Tips</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm text-muted-foreground">
+              <p>• Be specific about colors, styles, and layouts</p>
+              <p>• Include UI terminology like "gradient", "glassmorphism"</p>
+              <p>• Mention the target platform (mobile, web, tablet)</p>
+              <p>• Describe the mood or tone you want</p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

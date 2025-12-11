@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/auth";
 
 const mainNavItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
@@ -41,12 +42,20 @@ const resourceItems = [
 ];
 
 export function AppSidebar() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const { user, logout } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    setLocation("/");
+  };
+
+  const initials = user?.username?.slice(0, 2).toUpperCase() || "U";
 
   return (
     <Sidebar>
       <SidebarHeader className="p-4">
-        <Link href="/" className="flex items-center gap-3">
+        <Link href="/dashboard" className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
             <Sparkles className="h-5 w-5 text-primary-foreground" />
           </div>
@@ -106,14 +115,14 @@ export function AppSidebar() {
       <SidebarFooter className="p-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-9 w-9">
-            <AvatarImage src="" />
-            <AvatarFallback className="bg-primary/10 text-sm">U</AvatarFallback>
+            <AvatarImage src={user?.avatarUrl || ""} />
+            <AvatarFallback className="bg-primary/10 text-sm">{initials}</AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">Guest User</p>
-            <p className="text-xs text-muted-foreground truncate">guest@example.com</p>
+            <p className="text-sm font-medium truncate">{user?.username || "Guest"}</p>
+            <p className="text-xs text-muted-foreground truncate">{user?.email || "Not signed in"}</p>
           </div>
-          <Button variant="ghost" size="icon" data-testid="button-logout">
+          <Button variant="ghost" size="icon" onClick={handleLogout} data-testid="button-logout">
             <LogOut className="h-4 w-4" />
           </Button>
         </div>

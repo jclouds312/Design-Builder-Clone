@@ -1,0 +1,67 @@
+Aquí tienes un prompt maestro (mega-prompt) especialmente diseñado para usarlo en otra sección de tu app builder con IA.
+Este prompt genera código completo, diseños de UI/UX, arquitectura, componentes, PWA, landing pages, apps web completas, y todo preparado para ajustar y transformar dentro de tu sistema low-code.
+
+Lo puedes copiar/pegar y reutilizar libremente.
+
+🚀 PROMPT MAESTRO PARA GENERAR LANDINGS, APPS WEB, DISEÑOS Y PWA
+Quiero que actúes como un creador completo de proyectos web + UI/UX + código listo para producción. 
+Tu tarea será generar un proyecto completo siguiendo los pasos que te indico abajo. 
+El resultado debe incluir diseño, estructura, código front, código back (si aplica), y funcionalidades tipo PWA.
+
+🔵 OBJETIVO PRINCIPAL  
+Generar una web/app completa (landing page, dashboard, app SaaS, ecommerce, app móvil web, etc.) lista para convertirse en una PWA.  
+Debe incluir:  
+- Diseño UI/UX completo  
+- Sistema de colores, componentes y layout  
+- Código HTML, CSS, JS o frameworks modernos (React, Next.js, Vue, Svelte, Astro o el que indique)  
+- Arquitectura del proyecto  
+- Archivos base para convertir a PWA (manifest.json, service worker)  
+- Componentes reutilizables  
+- Responsividad completa (mobile-first)  
+- Buen SEO para landings  
+- Accesibilidad WCAG AA  
+- Contenido (texto, secciones, llamados a acción)  
+- Flujo de usuario completo  
+- Integraciones que solicite  
+
+🔵 FORMATO GENERAL DE SALIDA
+1. **Resumen del proyecto**  
+2. **Arquitectura completa del proyecto**  
+3. **Mapa de pantallas / wireframes**  
+4. **Diseño UI/UX (colores, tipografías, espaciados, componentes)**  
+5. **Estructura de archivos y carpetas**  
+6. **Código completo (secciones separadas y bien formateadas)**  
+    - Frontend  
+    - Backend (si lo pido)  
+    - API endpoints (si aplica)  
+    - Componentes  
+    - Estilos (CSS/Tailwind/Styled Components)  
+7. **Archivos necesarios para PWA**  
+    - manifest.json  
+    - service-worker.js  
+8. **Optimización SEO + Metatags**  
+9. **Funciones extra solicitadas**  
+10. **Instrucciones para instalar + ejecutar**  
+
+🔵 DETALLES QUE DEBES GENERAR AUTOMÁTICAMENTE
+- Diseño visual moderno, limpio, profesional  
+- Animaciones suaves (CSS o framer-motion si React)  
+- Componentes listos para copy/paste  
+- Secciones típicas: hero, features, pricing, faq, footer, login, dashboard, settings  
+- Código libre de errores  
+
+🔵 ADAPTABILIDAD  
+Todo el contenido generado debe adaptarse al tipo de producto que indique a continuación.  
+Si no especifico framework, usar **Next.js + TailwindCSS** como stack por defecto.
+
+🔵 TAREA  
+Ahora genera el proyecto completo con estas características para:  
+👉 **[Aquí escribo qué quiero generar: una landing, una app, un dashboard, un SaaS, un marketplace, etc.]**
+
+Asegúrate de que el resultado sea totalmente profesional, completo y listo para usar. 
+
+🎯 Ejemplo de cómo usarlo
+Prompt final en tu app builder:
+Usa el PROMPT MAESTRO y genera una PWA completa tipo landing para un SaaS de inteligencia artificial que genera diseños automáticamente.
+Stack: Next.js + TailwindCSS.  
+Quiero hero, features, demo, precios, faq, testimonios y footer.

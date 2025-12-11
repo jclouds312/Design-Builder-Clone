@@ -1,0 +1,111 @@
+✅ IA de diseño e imágenes
+✅ IA de generación de código
+✅ Recursos de prompts y herramientas relacionadas
+Además de instrucciones básicas de instalación y prompts iniciales gratis.
+
+🧠 1) Generación de imágenes con IA (para diseños, prototipos, mockups)
+📌 Stable Diffusion Web UI (Automatic1111)
+
+📦 Repo: https://github.com/AUTOMATIC1111/stable-diffusion-webui 
+GitHub
+
+Este es uno de los front-end open-source más usados para generar imágenes desde texto (por ejemplo wireframes, fondos, ilustraciones UI, mockups). 
+GitHub
+
+Instalación rápida (Linux/macOS/WSL):
+
+# Clona el repositorio
+git clone https://github.com/AUTOMATIC1111/stable-diffusion-webui.git
+cd stable-diffusion-webui
+
+# Crea entorno y ejecuta
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+
+# Ejecuta el UI
+python webui.py
+
+
+💡 Después de abrir el navegador en la dirección que indica la consola, podrás generar UI-style images con prompts de texto. 
+GitHub
+
+Prompt inicial de ejemplo:
+
+“UI wireframe screens for a mobile app dashboard, modern light theme, clean layout, 4 screens, consistent spacing and icons”
+
+🤖 2) Generación de código con IA (open source)
+📌 AI Code Generators (topics repos)
+
+📦 Repositorios interesantes bajo los topics:
+
+ai-code-generator – generadores de código basados en LLMs (usa APIs de OpenAI/GPT u otros) 
+GitHub
+
+opencode-ai/opencode – asistente AI en terminal para generar y depurar código 
+GitHub
+
+Recomendado instalar de forma local (si quieres probar ahora):
+
+git clone https://github.com/opencode-ai/opencode.git
+cd opencode
+# Sigue instrucciones del README del proyecto
+
+
+Estos proyectos suelen requerir llave de una API de modelo (OpenAI, Gemini, Claude, etc.) o integración local con algún LLM.
+
+✨ 3) Colecciones útiles de prompts y herramientas
+📌 Prompt Resources (prompts para LLMs)
+
+📦 Lista de prompts en GitHub — x1xhlol/system-prompts-and-models-of-ai-tools 
+GitHub
+
+Este repos incluye colecciones de prompts y plantillas útiles para generar desde wireframes hasta código o descripciones de UI.
+
+Clona este repo de prompts:
+
+git clone https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools.git
+
+📊 Opcionales según tu flujo
+✔️ Repositorios “awesome” con herramientas AI
+
+📦 https://github.com/jamesmurdza/awesome-ai-devtools 
+GitHub
+
+Lista curada de herramientas IA enfocadas a desarrolladores (autocomplete, refactorización, asistente en IDE, reviews automáticos, etc.).
+
+📌 Consejos de integración con Figma Make + GitHub
+
+🔹 Figma Make da posibilidad de enviar tus diseños directamente a un repositorio de GitHub (Make → GitHub) para luego procesarlos con herramientas como las anteriores. 
+help.figma.com
+
+🔹 Puedes automatizar con GitHub Actions para ejecutar generación de código o procesamiento de diseños (añadir workflows AI).
+
+💬 Prompts recomendados de inicio (gratis / plantillas)
+🧩 1. Prompt wireframe rápido
+Generate UI wireframes for a web app dashboard: 
+- Sidebar navigation 
+- Top header with search 
+- Three main cards for analytics 
+- Buttons and placeholders
+
+🧠 2. Prompt para código base (React + Tailwind)
+Create a React + Tailwind UI for a dashboard page with a responsive sidebar and header.
+Include placeholder components with props structure:
+- DashboardHeader
+- SidebarNav
+- AnalyticsCards
+
+🎨 3. Prompt de imagen UI (Stable Diffusion)
+“High-fidelity UI concept art for a fintech mobile app screen, modern gradient accents, bright theme, user profile screen, clean typography”
+
+🧠 Tips para usar estos repos juntos
+
+📌 Diseño → Prompt → Imágenes y Wireframes
+Genera imágenes con Stable Diffusion (o ComfyUI) desde tus prompts para luego inspirar diseños en Figma.
+
+📌 Figma → Export / Make → GitHub
+Usa Figma Make con envío automático a GitHub para mantener versiones y que tus herramientas IA las procesen.
+
+📌 Automatización con GitHub Actions + LLM
+Configura workflows que, cuando haya commit en main, activen generación de código con tu herramienta IA preferida.

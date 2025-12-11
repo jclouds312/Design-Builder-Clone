@@ -1,0 +1,79 @@
+Dentro de la organización github.com/figma puedes encontrar, entre muchos otros: 
+GitHub
+
+plugin-samples – Ejemplos de plugins para Figma (útil para construir tus propias extensiones). 
+GitHub
+
+figma-api-demo – Demo de cómo usar la API de Figma. 
+GitHub
+
+code-connect – Herramienta oficial para vincular componentes de tu sistema de diseño con código (React/HTML/SwiftUI/Jetpack etc.) — fundamental si quieres transformar diseños en UI real. 
+GitHub
+
+plugin-resources – Plugins, widgets y recursos compartidos. 
+GitHub
+
+sds – Simple Design System, que muestra cómo combinar variables de diseño con React y Code Connect. 
+GitHub
+
+plugin-typings – Tipos de TypeScript para APIs de Figma. 
+GitHub
+
+👉 No esperes encontrar el código completo del editor Figma en sí, porque ese código no es open-source; la org contiene herramientas auxiliares y ejemplos útiles para desarrolladores y automatizaciones. 
+GitHub
+
+🔗 2) Integraciones clave que puedes usar
+✅ A) Code Connect
+
+Esta es una gran pieza para lo que buscas: conectar tu diseño de Figma con código real.
+Con Code Connect puedes enlazar componentes definidos en Figma con repositorios de código y frameworks (React, Angular, Vue, SwiftUI, Jetpack Compose, etc.). 
+help.figma.com
+
+Esto es esencial si tu app builder quiere sincronizar automáticamente componentes de diseño con código funcional.
+
+✅ B) Conectar GitHub con Figma
+
+Figma te permite autorizar repos conectados y enviar cambios de diseño directamente a GitHub (por ejemplo, para que tu pipeline low-code o IA los procese). 
+developers.figma.com
+
+Algunas notas importantes:
+
+La conexión se hace por repositorio. 
+developers.figma.com
+
+Debes autorizar acceso con permisos adecuados en tu organización GitHub. 
+developers.figma.com
+
+La función puede usarse con Figma Make y Code Connect para sincronizar diseño ↔ código. 
+developers.figma.com
+
+🤖 3) Cómo esto encaja en tu app builder con IA + low-code
+🧠 Generación de diseño con IA
+
+Figma está integrando herramientas como Figma Make, que permite generar prototipos y componentes básicos con IA a partir de texto o referencias visuales. 
+The Verge
+
+Puedes aprovechar esta generación automática y luego exportar o sincronizar esos diseños a GitHub para procesarlos con tus propias IA o pipeline low-code.
+
+⚙️ Pasos sugeridos para tu flujo de trabajo
+
+Diseño base en Figma (o generado con IA)
+Usa Figma Make o plantillas para diseñar la UI.
+
+Automatiza la exportación a repositorio
+Conecta Figma ↔ GitHub vía Code Connect o la integración nativa de Figma para GitHub. 
+developers.figma.com
+
+Implementa tu motor low-code/IA
+— Analiza y procesa los componentes exportados.
+— Usa tus modelos o reglas para generar código UI final (React, HTML, CSS, etc.).
+
+Verificación y QA automática
+Puedes usar pipelines CI/CD en GitHub para validar calidad, testeo, y despliegue automático.
+
+💡 Herramientas útiles que podrías incluir
+Herramienta en GitHub	Qué hace	Útil para…
+code-connect	Sincroniza diseño UI a código	Integración automática diseño → proyecto
+plugin-samples	Ejemplos de plugins	Crear plugins que extiendan tu builder
+figma-api-demo	Ejemplos de uso de la API	Base para tu propia integración automática
+sds (Design System)	Ejemplo de cómo estructurar UI + código	Buen punto de partida para tu estandarización
