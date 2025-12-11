@@ -1,0 +1,160 @@
+PROMPT PARA REPLIT — Crear monorepo completo (Figma + Frontend + Backend + AI services + Repos GitHub)
+
+Idioma: Español
+Objetivo: Desde Replit, genera automáticamente un monorepo llamado project-monorepo que contenga repositorios y apps listos para clonar en GitHub y desplegar en Replit. El monorepo debe incluir integración con Figma (crear/actualizar frames), microservicios IA para generación de imágenes/prompts, APIs REST consumibles por el frontend y exportadores No-Code (Bubble, FlutterFlow, WeWeb, AppSmith). Incluir .replit, secrets, scripts de build y README.md completos.
+
+
+---
+
+PROMPT (COPIAR/PEGAR EN EL AGENT DE REPLIT / FERRAMENTA AI)
+
+> Crea un monorepo completo llamado project-monorepo y prepara 3 repos GitHub separados o carpetas de monorepo (según convenga):
+
+frontend-ui — Next.js + TypeScript + Tailwind (PWA-ready)
+
+backend-api — Node.js + TypeScript + Fastify/Express (REST + webhooks)
+
+ai-services — Node.js microservicios (image-gen, prompt-store, figma-agent)
+Además agrega carpeta /tools/nocode-exporters con scripts para exportar a Bubble, FlutterFlow, WeWeb y AppSmith.
+
+
+Requisitos funcionales obligatorios:
+
+1. Incluir archivo Figma (o instrucciones para crear uno automáticamente) con 50+ pantallas (Mobile+Desktop): Onboarding, Login, Dashboard, Calls, Messages(WhatsApp), Integrations, Settings, Payments, Components, Design Tokens. Cada frame debe contener notas de mapeo a componentes React y endpoints del backend.
+
+
+2. frontend-ui debe consumir los endpoints del backend-api y ofrecer una ruta de demo que muestre llamadas a /api/assets/generate y /api/figma/render.
+
+
+3. backend-api debe exponer, documentados en OpenAPI y README, al menos los endpoints:
+
+POST /api/auth/signup
+
+POST /api/auth/login
+
+GET /api/users/me
+
+POST /api/projects
+
+GET /api/projects
+
+POST /api/assets/generate (proxy a ai-services)
+
+POST /api/figma/render (orquesta figma-agent)
+
+POST /api/nocode/build (dispara exporters y devuelve ZIP)
+
+POST /api/webhooks/twilio (placeholder)
+
+
+
+4. ai-services debe contener microservicios con endpoints:
+
+POST /image-gen/generate → acepta { prompt, style, size }, devuelve { assetUrl, metadata } (mock si provider no configurado).
+
+POST /prompt-store → guarda y lista prompts reutilizables.
+
+POST /figma-agent/render → llama a Figma API para crear/actualizar frames según prompt (si no hay token, documentar pasos y dejar mock).
+
+
+
+5. /tools/nocode-exporters incluye scripts CLI que generan artefactos JSON compatibles con Bubble, FlutterFlow, WeWeb y AppSmith y devuelven un ZIP.
+
+
+6. Añade .env.example en cada app con variables claras: DATABASE_URL, JWT_SECRET, FIGMA_TOKEN, FIGMA_FILE_ID, AI_API_KEY (OpenAI/Proveedor), S3_*, REPLIT_DB_URL.
+
+
+7. Añade .replit en la raíz configurado para ejecutar apps/frontend-ui por defecto y comandos para ejecutar cualquier app (ej.: cd apps/frontend-ui && pnpm dev). Documenta cómo cambiar la app que corre en Replit.
+
+
+8. Provee scripts pnpm dev, pnpm build, pnpm start en cada package.json.
+
+
+9. Genera README.md raíz y para cada app con: pasos de instalación, variables de entorno, ejemplos de requests, cómo importar el Figma file, y cómo conectar a Replit (Secrets).
+
+
+10. Incluye ejemplo de GitHub Actions (CI) simple: lint, test, build y opcional deploy a Replit (documentado).
+
+
+
+Integración con Figma (detallada):
+
+Genera instrucciones y un template para el archivo Figma: project-monorepo-design.fig (o link/ID si lo crea). El template debe incluir: páginas 01-Onboarding, 02-Auth, 03-Home, 04-Dashboard, 05-Calls, 06-Messages, 07-Integrations, 08-Settings, 09-Components, 10-Design-Tokens.
+
+Cada frame debe tener metadata: componentName, reactPath, apiCalls (ej.: POST /api/assets/generate).
+
+Crea design-tokens.json exportable.
+
+Documenta pasos para obtener FIGMA_TOKEN y FIGMA_FILE_ID.
+
+
+Soporte IA (providers y mocks):
+
+En ai-services provee adaptadores para: OpenAI Images / DALL·E, Stability/Azure/Replicate (documentados). No es obligatorio conectar la API real: si no hay key, el servicio debe responder con un mock image URL y metadata.
+
+Incluye ejemplos de prompts optimizados para generación de UI assets e ilustraciones.
+
+
+Requerimientos de seguridad y operativos:
+
+backend-api debe usar JWT y middleware básico de autenticación en endpoints sensibles.
+
+Añade validación mínima de inputs y ejemplos de tests unitarios básicos (Jest) para un endpoint en backend-api.
+
+Incluir env.example y advertencias sobre no subir secrets a GitHub.
+
+
+Entrega en Replit (pasos automatizados por el agent):
+
+1. Crear el monorepo en el workspace.
+
+
+2. Crear 3 repos en GitHub (nombres sugeridos: project-frontend-ui, project-backend-api, project-ai-services) y preparar instrucciones para push (o push inicial si el agent puede).
+
+
+3. Crear .replit y run commands, y mostrar cómo configurar Secrets en Replit: FIGMA_TOKEN, AI_API_KEY, DATABASE_URL, JWT_SECRET, S3_*.
+
+
+4. Subir/crear un archivo Figma o mostrar el ID y cargar design-tokens.json y assets en /apps/frontend-ui/public/assets/figma/.
+
+
+5. Hacer un demo runnable en Replit que muestre: llamada a POST /api/assets/generate (mock) y botón que dispara POST /api/figma/render (mock) y descarga ZIP desde /api/nocode/build.
+
+
+
+Outputs que el agent debe devolver en esta ejecución:
+
+Árbol de carpetas del monorepo (texto) y package.json iniciales para cada app.
+
+Contenido de README.md raíz y uno de ejemplo (por lo menos backend-api).
+
+Contenido de .replit y env.example.
+
+Código de ejemplo para ai-services/image-gen (mock + adapter).
+
+Plantilla OpenAPI (YAML o JSON) con los endpoints arriba listados.
+
+design-tokens.json de ejemplo (colores, tipografías, spacings).
+
+Instrucciones paso a paso (texto) para: clonar a GitHub, conectar Replit, añadir Secrets, ejecutar y probar los endpoints demo.
+
+
+Requisitos de estilo visual (Figma + frontend):
+
+Moderno SaaS, paleta azul/morado, Inter/Poppins, spacing basado en 8px grid, variantes Light/Dark.
+
+Accesibilidad: labels, alt para imágenes, focus states.
+
+
+Nota final: Si el agent no puede crear el archivo Figma directamente, debe generar el prompt preciso para Figma AI que crea las 50+ pantallas y dejar instrucciones para copiar ese prompt dentro de Figma AI; además debe generar todos los assets IA localmente como mocks en /apps/frontend-ui/public/assets/figma/.
+
+Ejecuta todo esto desde Replit y entrega en la respuesta: el prompt exacto usado para Figma AI, el árbol de archivos (texto), los archivos clave generados (README, .replit, env.example, package.json snippets, OpenAPI spec), y un ejemplo de request para probar POST /api/assets/generate que devuelva un mock asset URL.
+
+
+
+
+---
+
+FIN DEL PROMPT
+
+Usa este bloque tal cual en Replit AI o en cualquier agente AI que pueda crear archivos/repositories.
