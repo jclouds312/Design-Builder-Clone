@@ -4,7 +4,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
@@ -23,13 +22,24 @@ import {
   Layers,
   CheckCircle2,
   AlertCircle,
-  Clock,
   Loader2,
   BookOpen,
 } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { Project, FigmaFrame } from "@shared/schema";
+import { MOCK_PROJECTS, MOCK_FRAMES } from "@/lib/mock-data";
+
+// Types for mocking
+type Project = {
+  id: string;
+  name: string;
+};
+
+type FigmaFrame = {
+  id: string;
+  name: string;
+  pageName: string;
+};
 
 const frameTemplates = [
   { id: "onboarding", name: "Onboarding", pages: 5, icon: "01" },
@@ -53,24 +63,30 @@ export default function FigmaAgent() {
 
   const { data: projects = [], isLoading: loadingProjects, isError: errorProjects } = useQuery<Project[]>({
     queryKey: ["/api/projects"],
+    queryFn: async () => {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      return MOCK_PROJECTS;
+    }
   });
 
   const { data: figmaFrames = [], isLoading: loadingFrames } = useQuery<FigmaFrame[]>({
     queryKey: ["/api/projects", selectedProjectId, "figma-frames"],
     enabled: !!selectedProjectId,
+    queryFn: async () => {
+      await new Promise(resolve => setTimeout(resolve, 600));
+      // Filter mock frames for the selected project
+      return MOCK_FRAMES.filter(f => f.projectId === selectedProjectId);
+    }
   });
 
   const renderMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/figma/render", {
-        projectId: selectedProjectId,
-        figmaFileId,
-      });
-      return res.json();
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      return { frames: [{ id: "new-1", name: "Generated Frame", pageName: "Canvas" }] };
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects", selectedProjectId, "figma-frames"] });
-      toast({ title: "Frames rendered", description: `${data.frames?.length || 0} frames processed` });
+      toast({ title: "Frames rendered", description: `${data.frames?.length || 0} frames processed (Mock)` });
     },
     onError: (error: Error) => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -80,7 +96,15 @@ export default function FigmaAgent() {
   const handleConnect = () => {
     if (figmaToken && figmaFileId) {
       setIsConnected(true);
-      toast({ title: "Connected", description: "Figma credentials saved" });
+      toast({ title: "Connected", description: "Figma credentials saved (Mock)" });
+    } else {
+       // Allow connecting for demo purposes even with empty fields if user wants to test quickly
+        if(confirm("Use demo credentials?")) {
+            setFigmaToken("demo_token");
+            setFigmaFileId("demo_file_id");
+            setIsConnected(true);
+            toast({ title: "Connected", description: "Connected with demo credentials" });
+        }
     }
   };
 
@@ -133,6 +157,12 @@ export default function FigmaAgent() {
                     <p className="text-muted-foreground mb-4">
                       Configure your Figma credentials first
                     </p>
+                    <Button onClick={() => {
+                        const tab = document.querySelector('[data-testid="tab-config"]') as HTMLElement;
+                        tab?.click();
+                    }} variant="outline">
+                        Go to Configuration
+                    </Button>
                   </div>
                 ) : (
                   <>
@@ -195,7 +225,7 @@ export default function FigmaAgent() {
                     ))}
                   </div>
                 ) : figmaFrames.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">No renders yet</p>
+                  <p className="text-sm text-muted-foreground text-center py-4">No renders yet for this project</p>
                 ) : (
                   figmaFrames.slice(0, 5).map((frame) => (
                     <div

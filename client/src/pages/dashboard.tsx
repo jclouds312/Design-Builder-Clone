@@ -15,7 +15,18 @@ import {
   Layers,
 } from "lucide-react";
 import { Link } from "wouter";
-import type { Project } from "@shared/schema";
+import { MOCK_PROJECTS, MOCK_ASSETS, MOCK_FRAMES } from "@/lib/mock-data";
+
+// Mock types
+type Project = {
+  id: string;
+  name: string;
+  description: string;
+  userId: string;
+  createdAt?: string;
+  updatedAt?: string;
+  status?: string;
+};
 
 const quickActions = [
   { label: "New Project", icon: FolderKanban, href: "/projects", color: "bg-blue-500/10 text-blue-500 dark:bg-blue-500/20" },
@@ -26,14 +37,18 @@ const quickActions = [
 export default function Dashboard() {
   const { data: projects = [], isLoading } = useQuery<Project[]>({
     queryKey: ["/api/projects"],
+    queryFn: async () => {
+      await new Promise(resolve => setTimeout(resolve, 600));
+      return MOCK_PROJECTS;
+    }
   });
 
   const stats = [
     { label: "Total Projects", value: projects.length.toString(), icon: FolderKanban, change: `${projects.length} total` },
-    { label: "Assets Generated", value: "-", icon: Image, change: "Generate in Studio" },
-    { label: "Figma Frames", value: "-", icon: Layers, change: "Connect Figma" },
-    { label: "Exports", value: "-", icon: Download, change: "Export ready" },
-  ];
+    { label: "Assets Generated", value: MOCK_ASSETS.length.toString(), icon: Image, change: "Generate in Studio" },
+    { label: "Figma Frames", value: MOCK_FRAMES.length.toString(), icon: Layers, change: "Connect Figma" },
+    { label: "Exports", value: "0", icon: Download, change: "Export ready" },
+    ];
 
   const recentProjects = projects.slice(0, 3);
 

@@ -24,9 +24,26 @@ import {
   Loader2,
   AlertCircle,
 } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { Project, Asset } from "@shared/schema";
+import { MOCK_PROJECTS, MOCK_ASSETS } from "@/lib/mock-data"; // Import mock data
+
+// Define types locally since we are mocking
+type Project = {
+  id: string;
+  name: string;
+  description: string;
+  userId: string;
+};
+
+type Asset = {
+  id: string;
+  projectId: string;
+  name: string;
+  url: string;
+  type: string;
+  style: string;
+};
 
 const styleOptions = [
   { value: "modern", label: "Modern" },
@@ -59,19 +76,35 @@ export default function Generator() {
   const [generatedAsset, setGeneratedAsset] = useState<Asset | null>(null);
   const { toast } = useToast();
 
+  // Mock Query for projects
   const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
     queryKey: ["/api/projects"],
+    queryFn: async () => {
+      await new Promise(resolve => setTimeout(resolve, 500)); // Simulate delay
+      return MOCK_PROJECTS;
+    }
   });
 
   const generateMutation = useMutation({
     mutationFn: async (data: { projectId: string; name: string; prompt: string; style: string; size: string }) => {
-      const res = await apiRequest("POST", "/api/assets/generate", data);
-      return res.json();
+      // Mock generation
+      await new Promise(resolve => setTimeout(resolve, 2500)); // Simulate generation time
+      
+      // Randomly select one of the mock assets to return as the "generated" one
+      const randomAsset = MOCK_ASSETS[Math.floor(Math.random() * MOCK_ASSETS.length)];
+      
+      return {
+        ...randomAsset,
+        id: Math.random().toString(36).substr(2, 9),
+        projectId: data.projectId,
+        name: data.name,
+        style: data.style,
+      };
     },
     onSuccess: (asset: Asset) => {
       setGeneratedAsset(asset);
-      queryClient.invalidateQueries({ queryKey: ["/api/projects", selectedProjectId, "assets"] });
-      toast({ title: "Asset generated successfully" });
+      // In a real app we would invalidate queries, but here we just update local state
+      toast({ title: "Asset generated successfully", description: "This is a mock generation based on your theme." });
     },
     onError: (error: Error) => {
       toast({ title: "Failed to generate asset", description: error.message, variant: "destructive" });
