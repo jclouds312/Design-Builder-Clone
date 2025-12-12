@@ -15,6 +15,7 @@ import Login from "@/pages/login";
 import Register from "@/pages/register";
 import Dashboard from "@/pages/dashboard";
 import Projects from "@/pages/projects";
+import Tasks from "@/pages/tasks";
 import Generator from "@/pages/generator";
 import FigmaAgent from "@/pages/figma-agent";
 import Export from "@/pages/export";
@@ -27,6 +28,7 @@ function AppRouter() {
     <Switch>
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/projects" component={Projects} />
+      <Route path="/tasks" component={Tasks} />
       <Route path="/generator" component={Generator} />
       <Route path="/figma-agent" component={FigmaAgent} />
       <Route path="/export" component={Export} />
@@ -64,7 +66,7 @@ function AppLayout() {
             <SidebarTrigger data-testid="button-sidebar-toggle" />
             <ThemeToggle />
           </header>
-          <main className="flex-1 overflow-auto">
+          <main className="flex-1 overflow-auto bg-gradient-to-br from-background via-background to-primary/5">
             <AppRouter />
           </main>
         </div>
