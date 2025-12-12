@@ -22,6 +22,7 @@ import {
   Settings,
   LogOut,
   ListTodo,
+  Workflow,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ const mainNavItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Projects", url: "/projects", icon: FolderKanban },
   { title: "Tasks", url: "/tasks", icon: ListTodo },
+  { title: "Automations", url: "/automations", icon: Workflow },
   { title: "Asset Generator", url: "/generator", icon: Wand2 },
   { title: "Figma Agent", url: "/figma-agent", icon: Figma },
   { title: "NoCode Export", url: "/export", icon: Download },

@@ -16,6 +16,7 @@ import Register from "@/pages/register";
 import Dashboard from "@/pages/dashboard";
 import Projects from "@/pages/projects";
 import Tasks from "@/pages/tasks";
+import Automations from "@/pages/automations";
 import Generator from "@/pages/generator";
 import FigmaAgent from "@/pages/figma-agent";
 import Export from "@/pages/export";
@@ -29,6 +30,7 @@ function AppRouter() {
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/projects" component={Projects} />
       <Route path="/tasks" component={Tasks} />
+      <Route path="/automations" component={Automations} />
       <Route path="/generator" component={Generator} />
       <Route path="/figma-agent" component={FigmaAgent} />
       <Route path="/export" component={Export} />
